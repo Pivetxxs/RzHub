@@ -1,0 +1,127 @@
+-- Jump Booster (KRNL Mobile) - apenas ajuste de JumpPower
+local Players = game:GetService("Players")
+local player = Players.LocalPlayer
+
+local function getHumanoid()
+    local char = player.Character or player.CharacterAdded:Wait()
+    return char:WaitForChild("Humanoid")
+end
+
+local humanoid = getHumanoid()
+player.CharacterAdded:Connect(function(ch)
+    humanoid = ch:WaitForChild("Humanoid")
+end)
+
+-- GUI
+local screen = Instance.new("ScreenGui")
+screen.ResetOnSpawn = false
+screen.Parent = player:WaitForChild("PlayerGui")
+
+-- Botão flutuante arrastável
+local float = Instance.new("TextButton")
+float.Size = UDim2.new(0,55,0,55)
+float.Position = UDim2.new(0.05,0,0.5,-25)
+float.Text = "⚡"
+float.Font = Enum.Font.GothamBold
+float.TextSize = 22
+float.BackgroundColor3 = Color3.fromRGB(220,0,0)
+float.TextColor3 = Color3.new(1,1,1)
+float.Parent = screen
+Instance.new("UICorner", float).CornerRadius = UDim.new(1,0)
+
+-- Arrastar botão
+local UIS = game:GetService("UserInputService")
+local dragging, dragInput, dragStart, startPos
+float.InputBegan:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+        dragging = true
+        dragStart = input.Position
+        startPos = float.Position
+        input.Changed:Connect(function()
+            if input.UserInputState == Enum.UserInputState.End then dragging = false end
+        end)
+    end
+end)
+float.InputChanged:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch then
+        dragInput = input
+    end
+end)
+UIS.InputChanged:Connect(function(input)
+    if input == dragInput and dragging then
+        local delta = input.Position - dragStart
+        float.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + delta.X, startPos.Y.Scale, startPos.Y.Offset + delta.Y)
+    end
+end)
+
+-- Painel principal
+local panel = Instance.new("Frame")
+panel.Size = UDim2.new(0,240,0,130)
+panel.Position = UDim2.new(0.5,-120,0.5,-65)
+panel.BackgroundColor3 = Color3.fromRGB(35,35,35)
+panel.BorderSizePixel = 0
+panel.Visible = false
+panel.Active = true
+panel.Draggable = true
+panel.Parent = screen
+Instance.new("UICorner", panel).CornerRadius = UDim.new(0,12)
+
+-- Botão fechar
+local closeBtn = Instance.new("TextButton", panel)
+closeBtn.Size = UDim2.new(0,30,0,30)
+closeBtn.Position = UDim2.new(1,-35,0,5)
+closeBtn.Text = "❌"
+closeBtn.Font = Enum.Font.GothamBold
+closeBtn.TextSize = 18
+closeBtn.BackgroundColor3 = Color3.fromRGB(200,0,0)
+closeBtn.TextColor3 = Color3.new(1,1,1)
+Instance.new("UICorner", closeBtn).CornerRadius = UDim.new(0,8)
+closeBtn.MouseButton1Click:Connect(function() panel.Visible = false end)
+
+-- Título
+local title = Instance.new("TextLabel", panel)
+title.Size = UDim2.new(1,-40,0,30)
+title.Position = UDim2.new(0,12,0,0)
+title.BackgroundTransparency = 1
+title.Text = "Jump Booster"
+title.Font = Enum.Font.GothamBold
+title.TextSize = 18
+title.TextColor3 = Color3.fromRGB(255,180,80)
+title.TextXAlignment = Enum.TextXAlignment.Left
+
+-- Caixa de texto (valor do jump)
+local box = Instance.new("TextBox", panel)
+box.Size = UDim2.new(0,180,0,35)
+box.Position = UDim2.new(0.5,-90,0,45)
+box.PlaceholderText = "Altura do Jump (ex: 60)"
+box.Text = ""
+box.Font = Enum.Font.GothamSemibold
+box.TextSize = 15
+box.TextColor3 = Color3.new(1,1,1)
+box.BackgroundColor3 = Color3.fromRGB(55,55,55)
+Instance.new("UICorner", box).CornerRadius = UDim.new(0,8)
+
+-- Botão aplicar
+local apply = Instance.new("TextButton", panel)
+apply.Size = UDim2.new(0,140,0,35)
+apply.Position = UDim2.new(0.5,-70,0,90)
+apply.Text = "Aplicar Jump"
+apply.Font = Enum.Font.GothamBold
+apply.TextSize = 15
+apply.TextColor3 = Color3.fromRGB(0,0,0)
+apply.BackgroundColor3 = Color3.fromRGB(255,0,0)
+Instance.new("UICorner", apply).CornerRadius = UDim.new(0,8)
+
+-- Lógica aplicar jump
+apply.MouseButton1Click:Connect(function()
+    local v = tonumber(box.Text)
+    if v and humanoid then
+        humanoid.UseJumpPower = true
+        humanoid.JumpPower = math.clamp(v, 40, 120) -- limita para não ser alto demais
+    end
+end)
+
+-- Abrir/fechar painel
+float.MouseButton1Click:Connect(function()
+    panel.Visible = not panel.Visible
+end)
